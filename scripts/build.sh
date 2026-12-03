@@ -341,6 +341,20 @@ case "$PLATFORM" in
 esac
 export CROSS_CC CROSS_CXX CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LD
 
+# Linux: link mimalloc into every executable in place of libc's malloc. musl's
+# takes a global lock, so a threaded lld or clang crawled on it.
+MIMALLOC_VERSION=2.2.4
+LLVM_EXE_LDFLAGS=""
+if [ "$PLATFORM" = linux ]; then
+  MI_SRC="$ROOTDIR/mimalloc-$MIMALLOC_VERSION"
+  [ -f "$MI_SRC/src/static.c" ] || fetch_unpack "https://github.com/microsoft/mimalloc/archive/refs/tags/v$MIMALLOC_VERSION.tar.gz" \
+    "$ROOTDIR/mimalloc.tar.gz" "$ROOTDIR"
+  mkdir -p "$BUILD_DIR"
+  "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=local-exec \
+    -I"$MI_SRC/include" -c "$MI_SRC/src/static.c" -o "$BUILD_DIR/mimalloc.o"
+  LLVM_EXE_LDFLAGS=" $BUILD_DIR/mimalloc.o"
+fi
+
 # Extra cmake flags for zstd + LLVM: env-supplied plus Darwin SDK/libtool/arch
 # pins so CMake doesn't probe a host Xcode. Other platforms need none.
 # shellcheck disable=SC2206  # intentional word-splitting of the env var
@@ -856,7 +870,7 @@ args=(
   -DCMAKE_C_COMPILER="$CROSS_CC" -DCMAKE_CXX_COMPILER="$CROSS_CXX" -DCMAKE_ASM_COMPILER="$CROSS_CC"
   -DCMAKE_LINKER="$CROSS_LD" -DCMAKE_AR="$CROSS_AR" -DCMAKE_RANLIB="$CROSS_RANLIB"
   -DCMAKE_STRIP="$CROSS_STRIP"
-  -DCMAKE_EXE_LINKER_FLAGS="$LLVM_LDFLAGS"
+  -DCMAKE_EXE_LINKER_FLAGS="$LLVM_LDFLAGS$LLVM_EXE_LDFLAGS"
   -DCMAKE_SHARED_LINKER_FLAGS="$LLVM_LDFLAGS"
   -DCMAKE_MODULE_LINKER_FLAGS="$LLVM_LDFLAGS"
   -DLLVM_ENABLE_PROJECTS="$PROJECTS"
