@@ -341,11 +341,11 @@ case "$PLATFORM" in
 esac
 export CROSS_CC CROSS_CXX CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LD
 
-# Linux: link mimalloc into every executable in place of libc's malloc. musl's
+# Linux and BSD: link mimalloc into every executable in place of libc's malloc. musl's
 # takes a global lock, so a threaded lld or clang crawled on it.
 MIMALLOC_VERSION=2.2.4
 LLVM_EXE_LDFLAGS=""
-if [ "$PLATFORM" = linux ]; then
+if [ "$PLATFORM" = linux ] || [ "$PLATFORM" = bsd ]; then
   MI_SRC="$ROOTDIR/mimalloc-$MIMALLOC_VERSION"
   [ -f "$MI_SRC/src/static.c" ] || fetch_unpack "https://github.com/microsoft/mimalloc/archive/refs/tags/v$MIMALLOC_VERSION.tar.gz" \
     "$ROOTDIR/mimalloc.tar.gz" "$ROOTDIR"
