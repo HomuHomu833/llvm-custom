@@ -345,7 +345,7 @@ export CROSS_CC CROSS_CXX CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_
 # takes a global lock, so a threaded lld or clang crawled on it.
 MIMALLOC_VERSION=2.2.4
 LLVM_EXE_LDFLAGS=""
-if [ "$PLATFORM" = linux ] || [ "$PLATFORM" = bsd ]; then
+if { [ "$PLATFORM" = linux ] || [ "$PLATFORM" = bsd ]; } && [ "${TARGET%%-*}" != sparc64 ]; then
   MI_SRC="$ROOTDIR/mimalloc-$MIMALLOC_VERSION"
   [ -f "$MI_SRC/src/static.c" ] || fetch_unpack "https://github.com/microsoft/mimalloc/archive/refs/tags/v$MIMALLOC_VERSION.tar.gz" \
     "$ROOTDIR/mimalloc.tar.gz" "$ROOTDIR"
